@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useNav } from "@/components/Go";
 import { useState } from "react";
 import { useStore } from "./store";
 import { defaultAward, newGrant } from "@/lib/grants/model";
@@ -9,7 +9,7 @@ import { FUNDER_TYPES, type FunderType } from "@/lib/grants/types";
 /** Adds an opportunity, or an award the organization already holds. */
 export function NewGrant({ award = false, onClose }: { award?: boolean; onClose: () => void }) {
   const { add, today, me } = useStore();
-  const router = useRouter();
+  const router = useNav();
   const [err, setErr] = useState("");
   return (
     <form
@@ -23,7 +23,7 @@ export function NewGrant({ award = false, onClose }: { award?: boolean; onClose:
         const g = newGrant({ title: v("title"), funder: v("funder"), funderType: v("type") as FunderType, amount, deadline: v("deadline"), owner: me.name, stage: award ? "awarded" : "prospect" });
         if (award) g.award = defaultAward(g, today);
         await add(g);
-        router.push(`/app/grants/${g.id}${award ? "?tab=award" : ""}`);
+        router.push(`/app/grant?id=${g.id}${award ? "&tab=award" : ""}`);
       }}
     >
       <div className="w ph" style={{ marginBottom: 0 }}>

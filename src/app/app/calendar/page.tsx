@@ -1,10 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Go";
 import { useMemo, useState } from "react";
 import { useStore } from "@/components/app/store";
 import { allObligations, obligationStatus, KIND_LABEL, type ObligationKind } from "@/lib/grants/compliance";
 import { addMonths, fmtDate, toDate } from "@/lib/grants/dates";
+import { toIcs } from "@/lib/grants/ics";
+import { DEMO } from "@/lib/nav";
+import { download } from "@/components/app/ui";
 
 const STATUS = { overdue: "Overdue", soon: "Due soon", upcoming: "Upcoming", done: "Done" };
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -65,7 +68,11 @@ export default function Calendar() {
             <button role="tab" aria-selected={view === "list"} className="sm" onClick={() => setView("list")}>List</button>
             <button role="tab" aria-selected={view === "month"} className="sm" onClick={() => setView("month")}>Month</button>
           </div>
-          <a className="btn sm" href="/api/data/calendar" download>Download all (.ics)</a>
+          {DEMO ? (
+            <button className="sm" onClick={() => download("grant-deadlines.ics", toIcs(allObligations(grants, settings)), "text/calendar")}>Download all (.ics)</button>
+          ) : (
+            <a className="btn sm" href="/api/data/calendar" download>Download all (.ics)</a>
+          )}
         </div>
       </div>
       <p className="note" style={{ marginTop: -8 }}>Award reports and closeout, open application tasks and deadlines, and your SAM.gov renewal. Tick an item when it&apos;s done. Reminder emails go out 7 days before each date once email is set up.</p>
@@ -85,7 +92,7 @@ export default function Calendar() {
                       <td style={{ width: 110 }} className="mono">{fmtDate(o.date)}</td>
                       <td>
                         <span style={{ textDecoration: o.status === "done" ? "line-through" : undefined }}>{o.label}</span>
-                        <div className="note">{o.grantId ? <Link href={`/app/grants/${o.grantId}?tab=${o.kind === "task" || o.kind === "deadline" ? "plan" : "award"}`}>{o.grantTitle}</Link> : <Link href="/app/settings">{o.grantTitle}</Link>} · {KIND_LABEL[o.kind]}</div>
+                        <div className="note">{o.grantId ? <Link href={`/app/grant?id=${o.grantId}&tab=${o.kind === "task" || o.kind === "deadline" ? "plan" : "award"}`}>{o.grantTitle}</Link> : <Link href="/app/settings">{o.grantTitle}</Link>} · {KIND_LABEL[o.kind]}</div>
                       </td>
                       <td style={{ width: 96 }}><span className={`pill ${o.status}`}>{STATUS[o.status]}</span></td>
                     </tr>
@@ -108,7 +115,7 @@ export default function Calendar() {
               <div key={i} className={`day${c ? "" : " off"}${c === today ? " today" : ""}`}>
                 {c && <div className="d">{Number(c.slice(8))}</div>}
                 {c && items.filter((o) => o.date === c).map((o) => (
-                  <Link key={o.key} href={o.grantId ? `/app/grants/${o.grantId}?tab=${o.kind === "task" || o.kind === "deadline" ? "plan" : "award"}` : "/app/settings"} className={`ev ${o.status}`} title={`${o.grantTitle}: ${o.label}`}>
+                  <Link key={o.key} href={o.grantId ? `/app/grant?id=${o.grantId}&tab=${o.kind === "task" || o.kind === "deadline" ? "plan" : "award"}` : "/app/settings"} className={`ev ${o.status}`} title={`${o.grantTitle}: ${o.label}`}>
                     {o.label}
                   </Link>
                 ))}

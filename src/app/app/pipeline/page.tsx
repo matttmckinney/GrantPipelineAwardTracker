@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Go";
 import { useMemo, useState } from "react";
 import { useStore } from "@/components/app/store";
 import { NewGrant } from "@/components/app/NewGrant";
@@ -86,7 +86,7 @@ export default function Pipeline() {
                 >
                   <h4 title={meta.hint}>{meta.label} <span>{items.length} · {money(items.reduce((a, g) => a + g.amount, 0), true)}</span></h4>
                   {items.map((g) => (
-                    <Link key={g.id} href={`/app/grants/${g.id}`} className="gc" draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", g.id)}>
+                    <Link key={g.id} href={`/app/grant?id=${g.id}`} className="gc" draggable onDragStart={(e) => e.dataTransfer.setData("text/plain", g.id)}>
                       <b>{g.title || "Untitled"}</b>
                       <span className="note">{g.funder}</span>
                       <div className="meta"><span>{money(g.amount, true)}</span><ScorePill g={g} /></div>
@@ -113,7 +113,7 @@ export default function Pipeline() {
                 .sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999"))
                 .map((g) => (
                   <tr key={g.id}>
-                    <td><Link href={`/app/grants/${g.id}`}><b style={{ fontWeight: 600 }}>{g.title || "Untitled"}</b></Link></td>
+                    <td><Link href={`/app/grant?id=${g.id}`}><b style={{ fontWeight: 600 }}>{g.title || "Untitled"}</b></Link></td>
                     <td>{g.funder}<div className="note">{FUNDER_TYPES.find((t) => t.id === g.funderType)?.label}</div></td>
                     <td>
                       <select aria-label="Stage" value={g.stage} onChange={(e) => move(g.id, e.target.value as Stage)} style={{ width: "auto", minHeight: 34, padding: "4px 8px" }}>

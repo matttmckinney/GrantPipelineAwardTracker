@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Go";
 import { useMemo, useState } from "react";
 import { useStore } from "@/components/app/store";
 import { NewGrant } from "@/components/app/NewGrant";
@@ -75,7 +75,7 @@ export default function Dashboard() {
                   <td style={{ width: 92 }}><span className={`pill ${o.status}`}>{STATUS_LABEL[o.status]}</span></td>
                   <td>
                     <b style={{ fontWeight: 600 }}>{o.label}</b>
-                    <div className="note">{o.grantId ? <Link href={`/app/grants/${o.grantId}`}>{o.grantTitle}</Link> : o.grantTitle} · {KIND_LABEL[o.kind]}</div>
+                    <div className="note">{o.grantId ? <Link href={`/app/grant?id=${o.grantId}`}>{o.grantTitle}</Link> : o.grantTitle} · {KIND_LABEL[o.kind]}</div>
                   </td>
                   <td className="num">{fmtDate(o.date, false)}</td>
                 </tr>
@@ -87,7 +87,7 @@ export default function Dashboard() {
               <h4 style={{ marginTop: 18 }}>Spending off pace</h4>
               {d.paces.map(({ g, p }) => (
                 <p key={g.id} className="note" style={{ margin: "4px 0" }}>
-                  <Link href={`/app/grants/${g.id}?tab=spending`}>{g.title}</Link>:{" "}
+                  <Link href={`/app/grant?id=${g.id}&tab=spending`}>{g.title}</Link>:{" "}
                   {p!.status === "behind" ? `${pct(p!.spentPct)} spent with ${pct(p!.elapsedPct)} of the time gone` : p!.status === "ahead" ? `${pct(p!.spentPct)} spent with only ${pct(p!.elapsedPct)} of the time gone` : ""}
                   {p!.matchStatus === "short" ? `${p!.status === "on" ? "" : "; "}match at ${pct(p!.matchPct)} of required` : ""}
                 </p>
@@ -97,7 +97,7 @@ export default function Dashboard() {
           {stale.length > 0 && (
             <>
               <h4 style={{ marginTop: 18 }}>Prospects to review</h4>
-              <p className="note">Untouched for 90 days or more: {stale.map((g, i) => <span key={g.id}>{i ? ", " : ""}<Link href={`/app/grants/${g.id}`}>{g.title}</Link></span>)}.</p>
+              <p className="note">Untouched for 90 days or more: {stale.map((g, i) => <span key={g.id}>{i ? ", " : ""}<Link href={`/app/grant?id=${g.id}`}>{g.title}</Link></span>)}.</p>
             </>
           )}
         </div>

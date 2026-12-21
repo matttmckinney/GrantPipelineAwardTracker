@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Go";
 import { Footer } from "@/components/Chrome";
 
 const STEPS = [

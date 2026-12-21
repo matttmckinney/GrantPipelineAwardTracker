@@ -1,5 +1,8 @@
 // Sign-in API for the browser. Accounts live in the app's Vercel Postgres database
 // (passwords hashed with scrypt, sessions in an HttpOnly cookie for 90 days).
+// In the static demo copy (NEXT_PUBLIC_DEMO=1) there is no server: everyone is a signed-in
+// demo user, and the admin list shows sample requests.
+import { DEMO } from "./nav";
 
 export type AccessStatus = "pending" | "approved" | "paused" | "declined";
 export type Plan = "Member" | "Partner";
@@ -19,7 +22,19 @@ export interface Account {
   lastSignInAt?: string;
 }
 
+const DEMO_ME: Account = { email: "demo@example.org", name: "Demo user", org: "Demo Youth Services", title: "Development Director", programs: "", note: "", status: "approved", admin: true, plan: "Member", requestedAt: "2026-12-01T00:00:00Z" };
+const DEMO_REQUESTS: Account[] = [
+  { email: "jordan@example.org", name: "Jordan Rivera", org: "Eastside Learning Center", title: "Grants Manager", programs: "15 to 20", note: "We keep missing report dates", status: "pending", requestedAt: "2026-12-18T15:00:00Z" },
+  { email: "sam@example.edu", name: "Sam Patel", org: "Lakes Community College", title: "Director of Grants", programs: "30+, mostly federal", note: "", status: "approved", plan: "Partner", requestedAt: "2026-12-02T15:00:00Z", lastSignInAt: "2026-12-20T14:00:00Z" },
+];
+
 async function call(path: string, body?: unknown) {
+  if (DEMO) {
+    if (path === "me" || path === "login") return { ok: true, status: 200, data: { account: DEMO_ME } };
+    if (path === "accounts") return { ok: true, status: 200, data: { accounts: [DEMO_ME, ...DEMO_REQUESTS] } };
+    if (path === "register") return { ok: true, status: 200, data: { ok: true } };
+    return { ok: false, status: 400, data: { error: "That isn't available in the demo." } };
+  }
   const res = await fetch(`/api/auth/${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },

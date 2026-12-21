@@ -7,6 +7,8 @@ import { PRIOR_WIN } from "@/lib/grants/scoring";
 import { FUNDER_TYPES } from "@/lib/grants/types";
 import { money } from "@/lib/grants/model";
 import { SINGLE_AUDIT_THRESHOLD } from "@/lib/grants/compliance";
+import { DEMO } from "@/lib/nav";
+import { demoReset } from "@/components/app/store";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -48,6 +50,13 @@ export default function Settings() {
           <div className="w"><button className="pri" type="submit" disabled={!dirty}>Save settings</button> <span className="msg">{dirty ? "" : msg}</span></div>
         </form>
         <div>
+          {DEMO && (
+            <div className="panel">
+              <h3>Demo data</h3>
+              <p className="note">This demo keeps everything in your browser. Start over with the sample workspace at any time.</p>
+              <button className="sm" onClick={() => { demoReset(); window.location.reload(); }}>Reset the sample data</button>
+            </div>
+          )}
           <div className="panel">
             <h3>Your team</h3>
             <p className="note">Everyone approved under &quot;{me.org}&quot; shares this pipeline. Colleagues join by requesting access with the same organization name.</p>

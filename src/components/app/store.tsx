@@ -5,6 +5,35 @@ import { getAccount, type Account } from "@/lib/auth";
 import { today } from "@/lib/grants/dates";
 import { newId } from "@/lib/grants/model";
 import { DEFAULT_SETTINGS, type Grant, type OrgSettings } from "@/lib/grants/types";
+import { cleanGrant, cleanSettings } from "@/lib/grants/model";
+import { sampleWorkspace } from "@/lib/grants/sample";
+import { DEMO } from "@/lib/nav";
+
+// Demo copy: the workspace lives in this browser's storage, seeded with sample data.
+const DEMO_KEY = "grant-pipeline-demo-v1";
+type DemoState = { grants: Grant[]; settings: OrgSettings };
+export function demoLoad(): DemoState {
+  try {
+    const s = JSON.parse(localStorage.getItem(DEMO_KEY) || "null");
+    if (s?.grants) return s;
+  } catch {}
+  const fresh = sampleWorkspace();
+  localStorage.setItem(DEMO_KEY, JSON.stringify(fresh));
+  return fresh;
+}
+export function demoReset() {
+  localStorage.removeItem(DEMO_KEY);
+}
+function demoPost(path: string, body: Record<string, unknown>) {
+  const s = demoLoad();
+  if (path === "save") {
+    const g = cleanGrant(body.grant)!;
+    s.grants = [g, ...s.grants.filter((x) => x.id !== g.id)];
+  } else if (path === "delete") s.grants = s.grants.filter((x) => x.id !== body.id);
+  else if (path === "settings") s.settings = cleanSettings(body.settings);
+  localStorage.setItem(DEMO_KEY, JSON.stringify(s));
+  return { settings: s.settings };
+}
 
 export interface Teammate {
   name: string;
@@ -36,7 +65,8 @@ export function useStore() {
   return s;
 }
 
-async function post(path: string, body: unknown) {
+async function post(path: string, body: Record<string, unknown>) {
+  if (DEMO) return demoPost(path, body);
   const res = await fetch(`/api/data/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" }).catch(() => null);
   if (!res) throw new Error("Can't reach the server. Your last change may not be saved.");
   const data = await res.json().catch(() => ({}));
@@ -64,6 +94,13 @@ export function Workspace({ children, gate }: { children: React.ReactNode; gate:
       if (!a) return setPhase({ k: "out" });
       if (a.status !== "approved") return setPhase({ k: "pending", me: a });
       setMe(a);
+      if (DEMO) {
+        const d = demoLoad();
+        setGrants(d.grants);
+        setSettings({ ...DEFAULT_SETTINGS, ...d.settings });
+        setTeam([{ name: a.name, email: a.email, title: a.title }]);
+        return setPhase({ k: "ready" });
+      }
       const res = await fetch("/api/data/state", { cache: "no-store", credentials: "same-origin" }).catch(() => null);
       const data = res ? await res.json().catch(() => null) : null;
       if (!res?.ok || !data) return setPhase({ k: "error", msg: data?.error === "not_configured" ? "The database isn't connected yet." : "Your workspace couldn't be loaded. Refresh to try again." });
@@ -94,7 +131,7 @@ export function Workspace({ children, gate }: { children: React.ReactNode; gate:
     const t = timers.current;
     const l = latest.current;
     const out = () => {
-      for (const g of l.values()) navigator.sendBeacon?.("/api/data/save", new Blob([JSON.stringify({ grant: g })], { type: "application/json" }));
+      for (const g of l.values()) if (DEMO) demoPost("save", { grant: g }); else navigator.sendBeacon?.("/api/data/save", new Blob([JSON.stringify({ grant: g })], { type: "application/json" }));
     };
     window.addEventListener("pagehide", out);
     return () => {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Go";
 import { Footer, PageHead } from "@/components/Chrome";
 import { SignInForm } from "@/components/access/AccessForms";
 

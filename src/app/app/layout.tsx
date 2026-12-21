@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import Link, { useNav } from "@/components/Go";
+import { usePathname } from "next/navigation";
+import { routeOf } from "@/lib/nav";
 import { useMemo } from "react";
 import { Workspace, useStore } from "@/components/app/store";
 import { signOut } from "@/lib/auth";
@@ -9,8 +10,8 @@ import { allObligations, obligationStatus } from "@/lib/grants/compliance";
 
 function Shell({ children }: { children: React.ReactNode }) {
   const { me, grants, settings, today, saving, error } = useStore();
-  const path = usePathname();
-  const router = useRouter();
+  const path = routeOf(usePathname());
+  const router = useNav();
   const late = useMemo(() => allObligations(grants, settings).filter((o) => obligationStatus(o, grants, today) === "overdue").length, [grants, settings, today]);
   const awards = grants.filter((g) => g.stage === "awarded").length;
   const nav = [
@@ -20,7 +21,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     { href: "/app/calendar", label: "Calendar", count: late || undefined },
     { href: "/app/settings", label: "Settings" },
   ];
-  const current = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href) || (href === "/app/pipeline" && path.startsWith("/app/grants"))) ? "page" : undefined;
+  const current = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href) || (href === "/app/pipeline" && path.startsWith("/app/grant"))) ? "page" : undefined;
   return (
     <div className="shell">
       <aside className="side">

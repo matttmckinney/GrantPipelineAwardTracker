@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link, { useNav } from "@/components/Go";
 import { useEffect, useState } from "react";
+import { DEMO } from "@/lib/nav";
 import { adminSetup, requestAccount, sendAdminCode, setPasswordWithLink, signIn, signOut } from "@/lib/auth";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -71,7 +71,7 @@ export function RequestAccessForm() {
 }
 
 export function SignInForm() {
-  const router = useRouter();
+  const router = useNav();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
@@ -125,6 +125,18 @@ export function SignInForm() {
     );
   }
 
+  if (DEMO) {
+    return (
+      <div className="card">
+        <h3>This is the demo</h3>
+        <p>No password needed. The demo opens a sample workspace that lives in your browser.</p>
+        <div className="acts" style={{ marginTop: 12 }}>
+          <Link className="btn pri" href="/app">Open the demo workspace</Link>
+          <Link className="btn" href="/admin">See the admin screen</Link>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="card">
       <form
@@ -175,7 +187,7 @@ export function SignInForm() {
 
 /** The page a one-time password link (made on the admin screen) opens. */
 export function ResetPasswordForm() {
-  const router = useRouter();
+  const router = useNav();
   const [msg, setMsg] = useState("");
   const [token, setToken] = useState("");
   useEffect(() => setToken(new URLSearchParams(window.location.search).get("token") ?? ""), []);

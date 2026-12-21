@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link, { useNav } from "@/components/Go";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   type Account,
@@ -23,7 +22,7 @@ const when = (iso?: string) =>
 
 /** Head Start Solutions only: every account, with approve, deny, pause, remove and password links. */
 export function Admin() {
-  const router = useRouter();
+  const router = useNav();
   const [me, setMe] = useState<Account | null | undefined>(undefined);
   const [all, setAll] = useState<Account[]>([]);
   const [plans, setPlans] = useState<Record<string, Plan>>({});

@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Go";
 import { usePathname } from "next/navigation";
+import { DEMO, routeOf } from "@/lib/nav";
 
 export const PRODUCT = "Grant Pipeline";
 
 export function Header() {
-  const path = usePathname();
+  const path = routeOf(usePathname());
   const inApp = path.startsWith("/app") || path.startsWith("/admin");
   return (
     <header className="top">
@@ -16,6 +17,7 @@ export function Header() {
         <span className="tag">{PRODUCT}</span>
       </Link>
       <span className="sp" />
+      {DEMO && <span className="pill discuss" title="Sample data, kept in this browser only">Demo</span>}
       {inApp ? (
         <Link className="top-link" href="/">About Grant Pipeline</Link>
       ) : (

@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import Link from "@/components/Go";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useNav } from "@/components/Go";
 import { useStore } from "@/components/app/store";
 import { Details } from "@/components/app/grant/Details";
 import { GoNoGo } from "@/components/app/grant/GoNoGo";
@@ -23,13 +24,19 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 function GrantPage() {
-  const { id } = useParams<{ id: string }>();
   const q = useSearchParams();
-  const router = useRouter();
+  const id = q.get("id") ?? "";
+  const router = useNav();
   const { get, update, remove, today } = useStore();
   const g = get(id);
-  const tab = (TABS.find((t) => t.id === q.get("tab"))?.id ?? (g?.stage === "awarded" ? "award" : "details")) as Tab;
-  const go = (t: Tab) => router.replace(`/app/grants/${id}?tab=${t}`, { scroll: false });
+  const [tab, setTab] = useState<Tab>(() => (TABS.find((t) => t.id === q.get("tab"))?.id ?? (g?.stage === "awarded" ? "award" : "details")) as Tab);
+  // Switch tabs without a page load; keep the tab in the address so a refresh stays on it.
+  const go = (t: Tab) => {
+    setTab(t);
+    const u = new URL(window.location.href);
+    u.searchParams.set("tab", t);
+    window.history.replaceState(window.history.state, "", u);
+  };
 
   if (!g) return <div className="panel empty"><h3>Not found</h3><p style={{ margin: "0 auto" }}>This opportunity may have been deleted. <Link href="/app/pipeline">Back to the pipeline</Link></p></div>;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Go";
 import { useState } from "react";
 import { useStore } from "@/components/app/store";
 import { NewGrant } from "@/components/app/NewGrant";
@@ -49,7 +49,7 @@ export default function Awards() {
               const p = pace(g, today);
               return (
                 <tr key={g.id}>
-                  <td><Link href={`/app/grants/${g.id}?tab=award`}><b style={{ fontWeight: 600 }}>{g.title}</b></Link><div className="note">{g.funder}{t.federal ? ` · federal${t.subaward ? " subaward" : ""}` : ""}</div></td>
+                  <td><Link href={`/app/grant?id=${g.id}&tab=award`}><b style={{ fontWeight: 600 }}>{g.title}</b></Link><div className="note">{g.funder}{t.federal ? ` · federal${t.subaward ? " subaward" : ""}` : ""}</div></td>
                   <td className="mono">{t.traceCode || <span className="note">none</span>}</td>
                   <td className="num">{money(t.amount)}</td>
                   <td>{fmtDate(t.start, false)} to {fmtDate(t.end)}{t.end && t.end >= today && <div className="note">{daysBetween(today, t.end)} days left</div>}</td>
