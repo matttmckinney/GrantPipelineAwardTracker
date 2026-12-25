@@ -22,7 +22,8 @@ Same look and the same sign-in model as the TRACE platform.
 | `/app/calendar` | All dates (list or month), mark done, download .ics |
 | `/app/settings` | Hourly cost, SAM.gov expiry, UEI, fiscal year, federal spend, reminder emails |
 
-Everyone approved under the same organization name shares one workspace.
+Each organization has its own workspace. When a request looks like it comes from an organization that
+already has one, the admin page asks whether to add the person to it or start a separate workspace.
 
 ## The rules (src/lib/grants, tested in grants.test.ts)
 

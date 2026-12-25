@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Request access" };
 const STEPS = [
   { t: "Request", d: "Tell us who you are and roughly how many grants you apply for, and choose a password." },
   { t: "Approval", d: "Head Start Solutions reviews each request, usually within two business days." },
-  { t: "Sign in", d: "Sign in with your email and password. Colleagues who request access under the same organization name share your pipeline." },
+  { t: "Sign in", d: "Sign in with your email and password. Colleagues we approve into your organization share your pipeline." },
   { t: "Set up", d: "Add your SAM.gov expiry and hourly rate in Settings, then add your first opportunity or an award you already hold." },
 ];
 

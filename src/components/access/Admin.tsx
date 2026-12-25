@@ -13,6 +13,7 @@ import {
   removeAccount,
   signOut,
 } from "@/lib/auth";
+import type { OrgMatch } from "@/lib/orgs";
 
 const LABEL: Record<AccessStatus, string> = { pending: "Waiting", approved: "Active", paused: "Paused", declined: "Declined" };
 type Filter = "all" | AccessStatus;
@@ -29,6 +30,7 @@ export function Admin() {
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [note, setNote] = useState("");
+  const [choose, setChoose] = useState<{ account: Account; orgs: OrgMatch[] } | null>(null);
   const [link, setLink] = useState<{ email: string; url: string } | null>(null);
 
   const refresh = useCallback(() => listAccounts().then(setAll), []);
@@ -58,8 +60,15 @@ export function Admin() {
     );
   }
 
-  const act = async (a: Account, s: AccessStatus) => {
-    const problem = await decide(a.email, s, s === "approved" ? plans[a.email] ?? a.plan ?? "Member" : undefined);
+  const act = async (a: Account, s: AccessStatus, choice?: { join: string } | { create: true }) => {
+    const { problem, orgs } = await decide(a.email, s, s === "approved" ? plans[a.email] ?? a.plan ?? "Member" : undefined, choice);
+    if (orgs) {
+      setNote("");
+      setChoose({ account: a, orgs });
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    setChoose(null);
     setNote(problem ? `That didn't save: ${problem}` : `${a.org || a.email}: ${LABEL[s].toLowerCase()}.${s === "approved" ? ` Let ${a.name.split(" ")[0] || "them"} know they can sign in now.` : ""}`);
     refresh();
   };
@@ -92,6 +101,30 @@ export function Admin() {
         </div>
 
         {note && <p className="msg" role="status">{note}</p>}
+        {choose && (
+          <div className="panel" role="group" aria-label="Choose the organization" style={{ marginBottom: 18 }}>
+            <h3>Where does {choose.account.name || choose.account.email} belong?</h3>
+            <p className="note">
+              {choose.account.email} asked for access as &quot;{choose.account.org}&quot;. A matching organization already has a workspace. Adding them
+              there lets them see and change everything in it, so check that they really work there.
+            </p>
+            <div className="reqs">
+              {choose.orgs.map((o) => (
+                <div key={o.key} className="req">
+                  <div>
+                    <b>{o.name}</b>
+                    <div className="note">{o.people.length ? o.people.join(", ") : "Saved work, but no accounts now"}</div>
+                  </div>
+                  <div className="tools"><button className="sm" onClick={() => act(choose.account, "approved", { join: o.key })}>Add to this organization</button></div>
+                </div>
+              ))}
+            </div>
+            <div className="tools" style={{ marginTop: 12 }}>
+              <button className="sm pri" onClick={() => act(choose.account, "approved", { create: true })}>Keep separate, start a new workspace</button>
+              <button className="sm" onClick={() => setChoose(null)}>Cancel</button>
+            </div>
+          </div>
+        )}
 
         <div className="kpis" style={{ gridTemplateColumns: "repeat(4, minmax(0,1fr))", marginBottom: 18 }}>
           <div className={`fig${counts.pending ? " hot" : ""}`}><div className="n">{counts.pending}</div><div className="t">Waiting for approval</div></div>

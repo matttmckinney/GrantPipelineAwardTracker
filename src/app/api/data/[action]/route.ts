@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { ensureSchema, sql } from "@/lib/server/db";
-import { currentAccount, sameOrigin, type AccountRow } from "@/lib/server/session";
+import { currentAccount, sameOrigin } from "@/lib/server/session";
 import { cleanGrant, cleanSettings } from "@/lib/grants/model";
 import { allObligations } from "@/lib/grants/compliance";
 import { toIcs } from "@/lib/grants/ics";
 import type { Grant } from "@/lib/grants/types";
 
-// The organization's grants. Everyone approved under the same organization name shares them.
+// The organization's grants. Everyone approved into the same organization shares them.
 //   GET  /api/data/state          grants, settings and teammates
 //   GET  /api/data/calendar       .ics file of every dated obligation
 //   POST /api/data/save           { grant }        create or update one grant
@@ -14,7 +14,6 @@ import type { Grant } from "@/lib/grants/types";
 //   POST /api/data/settings       { settings }
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
-const orgKey = (a: Pick<AccountRow, "org">) => a.org.trim().toLowerCase();
 
 async function member() {
   if (!sql) return { error: json({ error: "not_configured" }, 503) };
@@ -25,8 +24,8 @@ async function member() {
   }
   const me = await currentAccount();
   if (!me) return { error: json({ error: "signed_out" }, 401) };
-  if (me.status !== "approved") return { error: json({ error: "not_approved" }, 403) };
-  return { me, org: orgKey(me) };
+  if (me.status !== "approved" || !me.org_key) return { error: json({ error: "not_approved" }, 403) };
+  return { me, org: me.org_key };
 }
 
 async function load(org: string) {
@@ -41,7 +40,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ action:
   if ("error" in m) return m.error;
   const { grants, settings } = await load(m.org);
   if (action === "state") {
-    const team = (await sql!`select name, email, title from accounts where lower(trim(org)) = ${m.org} and status = 'approved' order by name`) as { name: string; email: string; title: string }[];
+    const team = (await sql!`select name, email, title from accounts where org_key = ${m.org} and status = 'approved' order by name`) as { name: string; email: string; title: string }[];
     return json({ grants, settings, team });
   }
   if (action === "calendar") {

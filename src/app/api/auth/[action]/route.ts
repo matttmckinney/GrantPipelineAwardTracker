@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ensureSchema, sql } from "@/lib/server/db";
 import { notifyHss, sendMail } from "@/lib/server/mail";
 import { randomInt } from "node:crypto";
+import { createOrg, findLikelyOrgs, orgByKey } from "@/lib/server/organizations";
 import { hashPassword, isAdminEmail, newToken, sha256, verifyPassword } from "@/lib/server/security";
 import { type AccountRow, currentAccount, endSession, sameOrigin, startSession, toPublic } from "@/lib/server/session";
 
@@ -103,9 +104,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     if (!c || c.attempts > 5 || c.code_hash !== sha256(str(body.code, 20))) return json({ error: "That code isn't right or has expired. Send a new one." }, 400);
     await db`delete from admin_codes where email = ${email}`;
     const hash = await hashPassword(password);
-    await db`insert into accounts (email, password_hash, name, org, title, status, plan, is_admin, decided_at)
-      values (${email}, ${hash}, ${str(body.name, 200)}, 'Head Start Solutions', 'Administrator', 'approved', 'Partner', true, now())
-      on conflict (email) do update set password_hash = excluded.password_hash, status = 'approved', is_admin = true, failed_logins = 0, locked_until = null`;
+    await db`insert into organizations (org_key, name) values ('head start solutions', 'Head Start Solutions') on conflict (org_key) do nothing`;
+    await db`insert into accounts (email, password_hash, name, org, org_key, title, status, plan, is_admin, decided_at)
+      values (${email}, ${hash}, ${str(body.name, 200)}, 'Head Start Solutions', 'head start solutions', 'Administrator', 'approved', 'Partner', true, now())
+      on conflict (email) do update set password_hash = excluded.password_hash, org_key = coalesce(accounts.org_key, excluded.org_key),
+        status = 'approved', is_admin = true, failed_logins = 0, locked_until = null`;
     await db`delete from sessions where email = ${email}`;
     await db`update accounts set last_sign_in_at = now() where email = ${email}`;
     await startSession(email);
@@ -129,13 +132,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
         where email = ${email}`;
       return wrong;
     }
-    await db`update accounts set failed_logins = 0, locked_until = null, last_sign_in_at = now() where email = ${email}`;
-    // Admin emails are always admins, even if the account was made before they were listed.
-    if (isAdminEmail(email) && (!a.is_admin || a.status !== "approved")) {
-      await db`update accounts set is_admin = true, status = 'approved', plan = coalesce(plan, 'Partner') where email = ${email}`;
-      a.is_admin = true;
-      a.status = "approved";
-    }
+    await db`update accounts set failed_logins = 0, locked_until = null where email = ${email}`;
+    // An account made before its email was listed as an admin confirms the email with a code first.
+    if (isAdminEmail(email) && (!a.is_admin || a.status !== "approved")) return json({ error: "admin_setup" }, 409);
+    await db`update accounts set last_sign_in_at = now() where email = ${email}`;
     await startSession(email);
     return json({ account: toPublic(a) });
   }
@@ -167,7 +167,25 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     const plan = str(body.plan);
     if (!["approved", "declined", "paused", "pending"].includes(status)) return json({ error: "bad status" }, 400);
     if (email === me.email) return json({ error: "You can't change your own access." }, 400);
-    await db`update accounts set status = ${status}, plan = coalesce(${["Member", "Partner"].includes(plan) ? plan : null}, plan), decided_at = now() where email = ${email}`;
+    // Approval decides whose data the account shares. When an organization that looks the same
+    // already exists, the admin says whether this person belongs to it.
+    const target = ((await db`select * from accounts where email = ${email}`) as AccountRow[])[0];
+    if (!target) return json({ error: "No account for that email." }, 404);
+    let key = target.org_key;
+    let org = target.org;
+    if (status === "approved" && !key) {
+      if (body.join !== undefined) {
+        const joined = await orgByKey(String(body.join));
+        if (!joined) return json({ error: "That organization wasn't found. Refresh and try again." }, 400);
+        key = joined.key;
+        org = joined.name || org;
+      } else {
+        const orgs = body.create === true ? [] : await findLikelyOrgs(target.org, email);
+        if (orgs.length) return json({ error: "choose_org", orgs }, 409);
+        key = await createOrg(target.org);
+      }
+    }
+    await db`update accounts set status = ${status}, org = ${org}, org_key = ${key}, plan = coalesce(${["Member", "Partner"].includes(plan) ? plan : null}, plan), decided_at = now() where email = ${email}`;
     if (status !== "approved") await db`delete from sessions where email = ${email}`;
     return json({ ok: true });
   }

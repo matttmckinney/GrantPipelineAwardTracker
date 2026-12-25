@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   await ensureSchema();
   const t = today();
   const monday = new Date(`${t}T00:00:00Z`).getUTCDay() === 1;
-  const orgs = (await sql`select distinct lower(trim(org)) as org_key from accounts where status = 'approved' and org <> ''`) as { org_key: string }[];
+  const orgs = (await sql`select distinct org_key from accounts where status = 'approved' and org_key is not null`) as { org_key: string }[];
   const origin = new URL(req.url).origin;
   let sent = 0;
   for (const { org_key } of orgs) {
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
       )
       .join("");
     const html = `<div style="font-family:sans-serif;font-size:14px"><h2 style="color:#0e7041">Grant deadlines for the next 30 days</h2><table>${rows}</table><p><a href="${origin}/app/calendar">Open the calendar</a> to mark items done.</p><p style="color:#777">Turn these emails off in Settings.</p></div>`;
-    const people = (await sql`select email from accounts where lower(trim(org)) = ${org_key} and status = 'approved'`) as { email: string }[];
+    const people = (await sql`select email from accounts where org_key = ${org_key} and status = 'approved'`) as { email: string }[];
     for (const p of people) if (await sendMail(p.email, `Grant deadlines: ${list.filter((o) => o.days <= 14).length} in the next 2 weeks`, html)) sent++;
     await sql`insert into org_settings (org_key, data, last_digest) values (${org_key}, ${JSON.stringify(settings)}::jsonb, ${t})
       on conflict (org_key) do update set last_digest = excluded.last_digest`;
