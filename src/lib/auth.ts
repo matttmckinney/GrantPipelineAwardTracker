@@ -3,6 +3,7 @@
 // In the static demo copy (NEXT_PUBLIC_DEMO=1) there is no server: everyone is a signed-in
 // demo user, and the admin list shows sample requests.
 import { DEMO } from "./nav";
+import type { OrgMatch } from "./orgs";
 
 export type AccessStatus = "pending" | "approved" | "paused" | "declined";
 export type Plan = "Member" | "Partner";
@@ -89,9 +90,17 @@ export async function listAccounts(): Promise<Account[]> {
   return r.data.accounts ?? [];
 }
 
-export async function decide(email: string, status: AccessStatus, plan?: Plan): Promise<string | null> {
-  const r = await call("decide", { email, status, plan });
-  return r.ok ? null : r.data.error ?? "That didn't save.";
+export interface Decision {
+  problem?: string;
+  /** Existing organizations the person may belong to: ask the admin, then decide again with the choice. */
+  orgs?: OrgMatch[];
+}
+
+/** Admin: approve, deny or pause. A first approval may need to know which organization the person belongs to. */
+export async function decide(email: string, status: AccessStatus, plan?: Plan, choice?: { join: string } | { create: true }): Promise<Decision> {
+  const r = await call("decide", { email, status, plan, ...choice });
+  if (r.data.error === "choose_org") return { orgs: r.data.orgs ?? [] };
+  return r.ok ? {} : { problem: r.data.error ?? "That didn't save." };
 }
 
 export async function removeAccount(email: string): Promise<string | null> {

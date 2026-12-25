@@ -59,7 +59,7 @@ export default function Settings() {
           )}
           <div className="panel">
             <h3>Your team</h3>
-            <p className="note">Everyone approved under &quot;{me.org}&quot; shares this pipeline. Colleagues join by requesting access with the same organization name.</p>
+            <p className="note">Everyone approved into {me.org} shares this pipeline. Colleagues join by requesting access; Head Start Solutions checks that they belong to your organization before adding them.</p>
             <table><tbody>{team.map((t) => <tr key={t.email}><td><b style={{ fontWeight: 600 }}>{t.name || t.email}</b><div className="note">{t.title}</div></td><td className="note">{t.email}</td></tr>)}</tbody></table>
           </div>
           <div className="panel">

@@ -11,6 +11,7 @@ export interface AccountRow {
   password_hash: string;
   name: string;
   org: string;
+  org_key: string | null; // which organization's data they share; set on approval
   title: string;
   programs: string;
   note: string;
